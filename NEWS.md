@@ -1,3 +1,13 @@
+# phyndr 0.2.0.9000
+
+* `phyndr_taxonomy()`, `phyndr_genus()` and `phyndr_topology()` are much
+  faster on large trees (issue #22).  The tree is now indexed once, rather
+  than searched again for every clade.  On a simulated tree with 8,000 tips
+  and data for 20 species, `phyndr_topology()` went from 70 seconds to
+  about 0.1 seconds.  Results are unchanged.
+* The package no longer contains C code, so a compiler is not needed to
+  install it.
+
 # phyndr 0.2.0
 
 Maintenance release for current versions of R, `ape` and `testthat`.
