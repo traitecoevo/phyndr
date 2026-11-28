@@ -40,7 +40,19 @@
 ##' grouping and the last column is the highest (coarsest) taxonomic
 ##' grouping.  The names are arbitrary but will be used in creating
 ##' mangled names in the resulting phylogeny.
+##' @return A tree of class \code{c("phyndr", "phylo")}.  The element
+##' \code{clades} is a named list giving, for each tip that can be
+##' relabelled, the candidate species.  An error is raised if fewer
+##' than two tips can be matched.
+##' @examples
+##' phy <- ape::read.tree(text="((A_a:1,B_a:1):1,C_a:2);")
+##' data_species <- c("A_x", "A_y", "B_a", "C_a")
+##' res <- phyndr_genus(phy, data_species)
+##' res$clades
 ##'
+##' taxonomy <- data.frame(genus=c("A", "B", "C", "A", "A"),
+##'                        row.names=union(phy$tip.label, data_species))
+##' phyndr_taxonomy(phy, data_species, taxonomy)$clades
 ##' @importFrom stats setNames
 ##' @export
 phyndr_taxonomy <- function(phy, data_species, taxonomy) {
@@ -51,10 +63,16 @@ phyndr_taxonomy <- function(phy, data_species, taxonomy) {
     stop("Missing values in taxonomy")
   }
 
+  if (!any(rownames(taxonomy) %in% c(phy$tip.label, data_species))) {
+    stop("No row names of taxonomy match species in phy or data_species; ",
+         "taxonomy must have species names as row names")
+  }
+
   ## Might be worth doing an initial round of cleaning here.
   ## We only need species in the lookup that are in the taxonomy and
   ## in the tree.
   to_drop <- setdiff(phy$tip.label, union(data_species, rownames(taxonomy)))
+  check_overlap(phy, to_drop)
   phy <- drop_tip(phy, to_drop)
 
   to_drop <- setdiff(rownames(taxonomy), union(data_species, phy$tip.label))
@@ -107,6 +125,7 @@ phyndr_taxonomy <- function(phy, data_species, taxonomy) {
   match_g <- phy_g %in% unique(phy_g[match_s])
   to_drop <- match_g & !match_s
 
+  check_overlap(phy, phy$tip.label[to_drop])
   phy2 <- drop_tip(phy, phy$tip.label[to_drop])
 
   ## These are groups in the tree which did not match any species:
@@ -164,6 +183,7 @@ phyndr_taxonomy <- function(phy, data_species, taxonomy) {
     taxonomy2 <- taxonomy[, -1, drop=FALSE]
   }
 
+  check_overlap(phy2, to_drop)
   phy2 <- drop_tip(phy2, to_drop)
   phy2$tip.label[match(relabel, phy2$tip.label)] <- names(relabel)
 
@@ -209,6 +229,13 @@ phyndr_taxonomy_cleanup <- function(phy, data_species) {
       stop("Only one species/clade in tree: ", keep)
     }
   }
-  phy$clades <- phy$clades[names(phy$clades) %in% data_species]
+  clades <- phy$clades[names(phy$clades) %in% data_species]
+  if (is.null(clades)) {
+    clades <- setNames(list(), character(0))
+  }
+  phy$clades <- clades
+  if (!inherits(phy, "phyndr")) {
+    class(phy) <- c("phyndr", class(phy))
+  }
   drop_tip(phy, to_drop)
 }

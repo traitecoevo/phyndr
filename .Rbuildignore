@@ -1,4 +1,5 @@
-^\.travis\.yml$
 ^Makefile$
 ^phyndr\.Rproj$
 ^phyndr_.*\.tar\.gz$
+^\.Rproj\.user$
+^\.github$

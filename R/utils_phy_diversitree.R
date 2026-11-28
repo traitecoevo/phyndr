@@ -7,7 +7,7 @@ get_descendants <- function(node, tree, tips.only=FALSE,
   if (is.character(node)) {
     node <- match(node, tree$node.label) + n_tip
     if (is.na(node)) {
-      stop(sprintf("Node '%s' not found in tree"), node)
+      stop(sprintf("Node '%s' not found in tree", node))
     }
   } else {
     node <- check_integer(node)
@@ -30,12 +30,12 @@ get_descendants <- function(node, tree, tips.only=FALSE,
   desc
 }
 
-##' @useDynLib phyndr
+##' @useDynLib phyndr, .registration=TRUE, .fixes="C_"
 descendants_C <- function(node, edge, n_tip) {
   storage.mode(edge) <- "integer"
   storage.mode(node) <- "integer"
   storage.mode(n_tip) <- "integer"
-  .Call("r_descendants", node, edge, n_tip, PACKAGE="phyndr")
+  .Call(C_r_descendants, node, edge, n_tip)
 }
 
 get_descendants_names <- function(node, phy) {

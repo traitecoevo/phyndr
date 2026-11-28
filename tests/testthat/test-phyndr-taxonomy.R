@@ -1,10 +1,9 @@
-context("phyndr_taxonomy")
-
 ## This is how the data were generated:
 if (FALSE) {
   families <- c("Araucariaceae", "Cephalotaxaceae", "Cupressaceae",
                 "Pinaceae", "Podocarpaceae", "Taxaceae")
-  taxize::tpl_get("tpl", families)
+  ## Originally downloaded with the tpl_get function from taxize:
+  ## tpl_get("tpl", families)
 
   files <- dir("tpl", full.names=TRUE)
   dat <- do.call("rbind", lapply(files, read.csv, stringsAsFactors=FALSE))
@@ -28,18 +27,18 @@ test_that("regression", {
 
   phy2 <- phyndr_genus(phy, data_species)
 
-  expect_that(phy2, is_a("phyndr"))
-  expect_that(phy2, is_a("phylo"))
+  expect_s3_class(phy2, "phyndr")
+  expect_s3_class(phy2, "phylo")
 
-  expect_that(length(phy2$clades[["genus::Tsuga"]]), equals(1))
-  expect_that(length(phy2$clades[["genus::Larix"]]), equals(1))
-  expect_that(length(phy2$clades[["genus::Cedrus"]]), equals(0))
+  expect_length(phy2$clades[["genus::Tsuga"]], 1)
+  expect_length(phy2$clades[["genus::Larix"]], 1)
+  expect_length(phy2$clades[["genus::Cedrus"]], 0)
 
-  expect_that(all(names(phy2$clades) %in% phy2$tip.label), is_true())
+  expect_true(all(names(phy2$clades) %in% phy2$tip.label))
 
-  expect_that(length(phy2$tip.label), equals(20))
+  expect_length(phy2$tip.label, 20)
 
-  expect_that(phyndr_n_distinct(phy), equals(1))
+  expect_equal(phyndr_n_distinct(phy), 1)
 
   if (FALSE) {
     col <- setNames(rep("black", length(phy2$tip.label)), phy2$tip.label)
@@ -65,8 +64,8 @@ test_that("taxonomy", {
   dat2 <- rbind(dat, tmp)
 
   phy2 <- phyndr_taxonomy(phy, data_species, dat2)
-  expect_that(length(phy2$tip.label), equals(20))
-  expect_that(length(phy2$clades), equals(2))
+  expect_length(phy2$tip.label, 20)
+  expect_length(phy2$clades, 2)
 })
 
 test_that("corner case", {
@@ -80,20 +79,19 @@ test_that("corner case", {
   ## representative from B and C
   d_1 <- c("C_x", "B_x")
   res_1 <- phyndr_genus(t, d_1)
-  expect_that(length(res_1$tip.label), equals(2L))
-  expect_that(sort(res_1$tip.label), equals(c("genus::B", "genus::C")))
+  expect_length(res_1$tip.label, 2)
+  expect_equal(sort(res_1$tip.label), c("genus::B", "genus::C"))
 
   ## If we don't have any data for A or B, then it should return a
   ## tree with only 1 tip, but it returns the original tree
   d_2 <- c("C_x")
-  expect_that(res_2 <- phyndr_genus(t, d_2),
-              throws_error("Only one species/clade in tree: genus::C"))
+  expect_error(phyndr_genus(t, d_2),
+               "Only one species/clade in tree: genus::C")
 
   t2_str <- "(D_a:1.893702895,(C_a:1.492379389,(B_a:1.34277546,(A_a:0.7803371973,(B_b:0.24427762,(A_b:0.06128815295,A_c:0.06128815295)nd6:0.182989467)nd5:0.5360595774)nd4:0.5624382631)nd3:0.1496039284)nd2:0.4013235061)nd1;"
   t2 <- ape::read.tree(text=t2_str)
 
   res_3 <- phyndr_genus(t2, c("D_a", "C_x"))
-  expect_that(length(res_3$tip.label), equals(2))
-  expect_that(sort(res_3$tip.label),
-              equals(sort(c("D_a", "genus::C"))))
+  expect_length(res_3$tip.label, 2)
+  expect_equal(sort(res_3$tip.label), sort(c("D_a", "genus::C")))
 })

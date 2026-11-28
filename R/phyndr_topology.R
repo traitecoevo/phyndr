@@ -10,7 +10,16 @@
 ##' tree is and the better the overlap it has with \code{phy} and
 ##' \code{data_species} the more useful this will be.  Branch length
 ##' information is not used.
-##'
+##' @return A tree of class \code{c("phyndr", "phylo")}.  The element
+##' \code{clades} is a named list giving, for each tip that can be
+##' relabelled, the candidate species, all of which have data.  The tip
+##' label used to name each element is a placeholder that may not have
+##' data itself, so use \code{\link{phyndr_sample}} or
+##' \code{\link{phyndr_combn}} to get trees for analysis.
+##' @examples
+##' phy <- ape::read.tree(text="((A_a:1,B_a:1):1,C_a:2);")
+##' topology <- ape::read.tree(text="(((A_a,A_b),B_a),C_a);")
+##' phyndr_topology(phy, c("A_b", "B_a", "C_a"), topology)$clades
 ##' @importFrom stats reorder setNames
 ##' @export
 phyndr_topology <- function(phy, data_species, topology) {
@@ -22,10 +31,15 @@ phyndr_topology <- function(phy, data_species, topology) {
   ## feel we could discard more than this (think of the case of a
   ## single data point) but perhaps that can't be done.
   to_drop <- setdiff(phy$tip.label, union(data_species, topology$tip.label))
+  check_overlap(phy, to_drop)
   phy <- drop_tip(phy, to_drop)
 
+  ## Pruning the topology tree down to a single tip is not possible, so
+  ## leave it as it is in that case.
   to_drop <- setdiff(topology$tip.label, union(data_species, phy$tip.label))
-  topology <- drop_tip(topology, to_drop)
+  if (length(topology$tip.label) - length(to_drop) != 1L) {
+    topology <- drop_tip(topology, to_drop)
+  }
 
   ## Organise the time tree into postorder because we'll need that:
   phy <- reorder(phy, "postorder")
@@ -76,6 +90,7 @@ phyndr_topology <- function(phy, data_species, topology) {
     }
   }
 
+  ## Only species with data can be used as replacements.
   candidates_data <- lapply(candidates, intersect, data_species)
 
   nc <- viapply(candidates_data, length)
@@ -84,15 +99,16 @@ phyndr_topology <- function(phy, data_species, topology) {
   to_drop_tips <- phy$tip.label[nc == 0L & is_tip]
 
   ## Sort out the internal nodes:
-  nodes <- nc > 1L & !is_tip
+  nodes <- nc > 0L & !is_tip
   nodes_keep <- vcapply(desc[nodes], "[[", 1L)
   nodes_drop <- unlist(lapply(desc[nodes], "[", -1L))
-  nodes_cand <- setNames(candidates[nodes], nodes_keep)
+  nodes_cand <- setNames(candidates_data[nodes], nodes_keep)
 
-  tips_cand <- setNames(candidates[is_tip], phy$tip.label)
+  tips_cand <- setNames(candidates_data[is_tip], phy$tip.label)
 
   to_drop <- setdiff(union(nodes_drop, to_drop_tips), nodes_keep)
 
+  check_overlap(phy, to_drop)
   phy2 <- drop_tip(phy, to_drop)
 
   clades <- tips_cand

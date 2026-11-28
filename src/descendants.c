@@ -1,15 +1,16 @@
+#include <string.h>
 #include <R.h>
 #include <Rinternals.h>
 
 int descendants(int node, int *edge, int nedge, int ntip, int *desc);
 
 SEXP r_descendants(SEXP node, SEXP edge, SEXP ntip) {
-  int nedge = nrows(edge), *desc = (int *)R_alloc(nedge, sizeof(int));
+  int nedge = Rf_nrows(edge), *desc = (int *)R_alloc(nedge, sizeof(int));
   int n, *ret_c, node_c = INTEGER(node)[0];
   SEXP ret;
   n = descendants(node_c, INTEGER(edge), nedge,
                   INTEGER(ntip)[0], desc);
-  PROTECT(ret = allocVector(INTSXP, n+1));
+  PROTECT(ret = Rf_allocVector(INTSXP, n+1));
   ret_c = INTEGER(ret);
   ret_c[0] = node_c;
   memcpy(ret_c + 1, desc, n*sizeof(int));
