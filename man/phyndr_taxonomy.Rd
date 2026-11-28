@@ -10,7 +10,9 @@ phyndr_taxonomy(phy, data_species, taxonomy)
 phyndr_genus(phy, data_species)
 }
 \arguments{
-\item{phy}{An ape phylogeny}
+\item{phy}{An ape phylogeny.  The tree must be ultrametric.  To allow
+for rounding, tip heights may differ by up to one millionth of the
+height of the tree; branch lengths are not adjusted.}
 
 \item{data_species}{A vector of species names for which we have
 trait data.  Species names in both the tree and in this vector

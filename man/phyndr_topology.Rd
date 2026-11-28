@@ -8,7 +8,9 @@ phyndr_topology(phy, data_species, topology)
 }
 \arguments{
 \item{phy}{An ape phylogeny.  The tree must be ultrametric and
-this is enforced on entry.}
+this is enforced on entry.  To allow for rounding, tip heights may
+differ by up to one millionth of the height of the tree; branch
+lengths are not adjusted.}
 
 \item{data_species}{A vector of species names for which we have
 trait data.  Species names in both the tree and in this vector

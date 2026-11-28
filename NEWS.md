@@ -1,5 +1,8 @@
 # phyndr 0.2.0.9000
 
+* Trees that are not quite ultrametric because of rounding are now
+  accepted: tip heights may differ by up to one millionth of the height of
+  the tree.  Branch lengths are not adjusted.
 * `phyndr_taxonomy()`, `phyndr_genus()` and `phyndr_topology()` are much
   faster on large trees (issue #22).  The tree is now indexed once, rather
   than searched again for every clade.  On a simulated tree with 8,000 tips
