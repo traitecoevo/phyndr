@@ -2,6 +2,11 @@
 ##' phyndr set.
 ##' @title Number of distinct trees
 ##' @param phy A phyndr phylogeny
+##' @return A single number: the number of distinct trees.
+##' @examples
+##' phy <- ape::read.tree(text="((A_a:1,B_a:1):1,C_a:2);")
+##' res <- phyndr_genus(phy, c("A_x", "A_y", "B_a", "C_a"))
+##' phyndr_n_distinct(res)
 ##' @export
 phyndr_n_distinct <- function(phy) {
   prod(viapply(phy$clades, length))
@@ -12,6 +17,13 @@ phyndr_n_distinct <- function(phy) {
 ##' \code{phyndr_sample_n} generates a list of trees.
 ##' @title Sample one distinct set of tip labels from a phyndr tree
 ##' @param phy A phyndr tree
+##' @return \code{phyndr_sample} returns a \code{phylo} object;
+##' \code{phyndr_sample_n} returns a list of \code{n} of them.
+##' @examples
+##' phy <- ape::read.tree(text="((A_a:1,B_a:1):1,C_a:2);")
+##' res <- phyndr_genus(phy, c("A_x", "A_y", "B_a", "C_a"))
+##' phyndr_sample(res)$tip.label
+##' trees <- phyndr_sample_n(res, 3)
 ##' @export
 phyndr_sample <- function(phy) {
   if (!inherits(phy, "phyndr")) {
@@ -36,6 +48,11 @@ phyndr_sample_n <- function(phy, n) {
 ##' @param phy A phyndr tree
 ##' @param max_n Maximum number of trees to generate; if the number of
 ##' distinct trees is larger than this, we'll throw an error instead.
+##' @return A list of \code{phylo} objects.
+##' @examples
+##' phy <- ape::read.tree(text="((A_a:1,B_a:1):1,C_a:2);")
+##' res <- phyndr_genus(phy, c("A_x", "A_y", "B_a", "C_a"))
+##' lapply(phyndr_combn(res), function(x) x$tip.label)
 ##' @export
 phyndr_combn <- function(phy, max_n=1000) {
   if (!inherits(phy, "phyndr")) {
@@ -50,6 +67,11 @@ phyndr_combn <- function(phy, max_n=1000) {
   phy2 <- phy
   phy2$clades <- NULL
   class(phy2) <- setdiff(class(phy2), "phyndr")
+
+  ## Only one possible tree:
+  if (length(phy$clades) == 0L) {
+    return(list(phy2))
+  }
 
   f <- function(x) {
     phy2$tip.label[idx] <- unname(x)
