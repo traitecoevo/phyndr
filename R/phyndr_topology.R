@@ -44,57 +44,76 @@ phyndr_topology <- function(phy, data_species, topology) {
   ## Organise the time tree into postorder because we'll need that:
   phy <- reorder(phy, "postorder")
 
-  candidates <- vector("list", max(phy$edge))
-  desc <- vector("list", max(phy$edge))
-  complete <- logical(length(candidates))
+  index <- tree_index(phy)
+  n_tip <- length(phy$tip.label)
+  n_node <- n_tip + phy$Nnode
+  is_tip <- seq_len(n_node) <= n_tip
+
+  candidates <- vector("list", n_node)
+  complete <- logical(n_node)
 
   ## Species that have data have themselves as possibilities:
   phy_data <- intersect(data_species, phy$tip.label)
   candidates[match(phy_data, phy$tip.label)] <- phy_data
   complete[match(phy_data, phy$tip.label)] <- TRUE
 
-  desc[seq_along(phy$tip.label)] <- phy$tip.label
-
   ## Species without data are more complicated; we need to find the
   ## biggest clade in the topo tree that includes the tip that does
   ## not include any other species in the time tree.
   phy_nodata <- setdiff(phy$tip.label, data_species)
 
-  tmp <- lapply(phy_nodata, find_exclusive_clade, phy$tip.label, topology)
+  tmp <- find_exclusive_clades(phy_nodata, phy$tip.label, topology)
   candidates[match(phy_nodata, phy$tip.label)] <-
     lapply(tmp, "[[", "species")
 
-  nds <- unique(phy$edge[, 1])
+  ## Which clades in the topo tree contain a time tree species with
+  ## data?
+  topo <- tree_index(topology)
+  topo_has_data <- clade_count(topo, topology$tip.label %in% phy_data) > 0L
+  ## Node in the topo tree that is the MRCA of the species below each
+  ## node in the time tree; only needed while there is no data there.
+  topo_mrca <- integer(n_node)
+  topo_mrca[is_tip] <- match(phy$tip.label, topology$tip.label)
 
-  for (nd in nds) {
-    nd_d <- phy$edge[phy$edge[, 1] == nd, 2]
+  ## A node is collapsed if neither its time tree clade nor the
+  ## corresponding topo tree clade includes any data.
+  for (nd in unique(phy$edge[, 1])) {
+    nd_d <- index$kids[[nd]]
 
     if (any(complete[nd_d])) {
       complete[[nd]] <- TRUE
     } else {
-      desc[[nd]] <- unlist(desc[nd_d])
-      ## Is it possible that we'll only hit a single species in the
-      ## tree?  I hope not!  Might be worth checking though.
-      topo_mrca <- mrca_tipset(topology, match(desc[[nd]], topology$tip.label))
-      if (is.null(topo_mrca)) {
+      m <- topo_mrca[nd_d]
+      if (anyNA(m)) {
         ## Unlikely to be triggered...
         stop("Error reconciling trees")
       }
-      topo_desc <- get_descendants_names(topo_mrca, topology)
-      if (any(complete[match(topo_desc, phy$tip.label)], na.rm=TRUE)) {
-        complete[[nd]] <- TRUE
-      } else {
-        candidates[[nd]] <- unlist(candidates[nd_d])
-        candidates[nd_d] <- list(NULL)
+      node <- m[[1L]]
+      for (other in m[-1L]) {
+        node <- mrca_pair(topo, node, other)
       }
+      topo_mrca[[nd]] <- node
+      complete[[nd]] <- topo_has_data[[node]]
     }
   }
 
-  ## Only species with data can be used as replacements.
-  candidates_data <- lapply(candidates, intersect, data_species)
+  ## The candidates for a collapsed clade are those of all its tips.
+  ## They are only assembled for the largest collapsed clades, which
+  ## replace everything below them.
+  collapsed <- !is_tip & !complete
+  below_collapsed <- !is.na(index$parent) & collapsed[index$parent]
+  top <- which(collapsed & !below_collapsed)
+  top_tips <- lapply(top, function(nd) clade_tips(index, nd))
+  desc <- vector("list", n_node)
+  desc[top] <- lapply(top_tips, function(i) phy$tip.label[i])
+  candidates[top] <- lapply(top_tips, function(i)
+    unlist(candidates[i], use.names=FALSE))
+  candidates[which(below_collapsed)] <- list(NULL)
 
-  nc <- viapply(candidates_data, length)
-  is_tip <- seq_along(nc) <= length(phy$tip.label)
+  ## Only species with data can be used as replacements.
+  candidates_data <- filter_candidates(candidates, data_species)
+
+  nc <- lengths(candidates_data)
 
   to_drop_tips <- phy$tip.label[nc == 0L & is_tip]
 
@@ -132,4 +151,16 @@ phyndr_topology <- function(phy, data_species, topology) {
     class(phy2) <- c("phyndr", class(phy2))
   }
   phy2
+}
+
+## Equivalent to lapply(x, intersect, allowed), but only searches
+## 'allowed' once.
+filter_candidates <- function(x, allowed) {
+  value <- as.character(unlist(x, use.names=FALSE))
+  group <- rep(seq_along(x), lengths(x))
+  keep <- value %in% allowed
+  value <- value[keep]
+  group <- group[keep]
+  keep <- !duplicated(data.frame(group, value))
+  unname(split(value[keep], factor(group[keep], levels=seq_along(x))))
 }

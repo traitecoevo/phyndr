@@ -1,6 +1,6 @@
 Package: phyndr
 Title: Matches Tip and Trait Data
-Version: 0.2.0
+Version: 0.2.0.9000
 Authors@R: c(
     person("Matthew W.", "Pennell", email = "mwpennell@gmail.com",
            role = c("aut", "cre")),

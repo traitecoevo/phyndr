@@ -11,7 +11,7 @@ This project was developed by Matthew Pennell, [Rich FitzJohn](http://richfitz.g
 More information about the method is available in [Pennell et al. 2016 Methods in Ecology and Evolution](https://doi.org/10.1111/2041-210X.12517) or on [github](https://github.com/traitecoevo/phyndr-ms).
 
 ## Installation
-You can install `phyndr` from GitHub using [`remotes`](https://remotes.r-lib.org). The package contains C code, so you will need a compiler (Rtools on Windows, or the command line tools on macOS).
+You can install `phyndr` from GitHub using [`remotes`](https://remotes.r-lib.org).
 ```r
 install.packages("remotes")
 remotes::install_github("traitecoevo/phyndr")

@@ -95,11 +95,13 @@ phyndr_taxonomy <- function(phy, data_species, taxonomy) {
 
   msg <- setdiff(phy$tip.label, rownames(taxonomy))
   if (length(msg) > 0L) {
-    extra <- taxonomy[msg, , drop=FALSE]
-    rownames(extra) <- msg
-    for (i in names(extra)) {
-      extra[[i]] <- sprintf("Unknown-%s-%s", i, msg)
-    }
+    ## Build these directly; indexing a data.frame with row names that
+    ## it does not have is very slow when it is large.
+    extra <- lapply(names(taxonomy),
+                    function(i) sprintf("Unknown-%s-%s", i, msg))
+    names(extra) <- names(taxonomy)
+    extra <- data.frame(extra, row.names=msg, check.names=FALSE,
+                        stringsAsFactors=FALSE)
     taxonomy <- rbind(taxonomy, extra)
   }
 
@@ -138,15 +140,17 @@ phyndr_taxonomy <- function(phy, data_species, taxonomy) {
   phy_g_msg_data <- intersect(phy_g_msg, dat_g)
 
   ## Test missing genera to detemine which are monophyletic:
-  ## TODO: This is really slow on very large trees, so that's not
-  ## great.
+  index <- tree_index(phy)
+  group_tips <- split(seq_along(phy_g), phy_g)
   phy_g_msg_data_is_mono <-
-    vlapply(phy_g_msg_data, is_monophyletic_group, phy_g, phy)
+    vlapply(group_tips[phy_g_msg_data],
+            function(x) is_monophyletic(index, x))
   phy_g_msg_data_mono <- phy_g_msg_data[phy_g_msg_data_is_mono]
 
   ## Then, of the ones that aren't, which can be fixed?
   check <- phy_g_msg_data[!phy_g_msg_data_is_mono]
-  problems <- lapply(check, find_paraphyletic, phy_g, phy)
+  problems <- lapply(unname(group_tips[check]), find_paraphyletic,
+                     phy_g, index)
   can_fix <- vlapply(problems, function(x) all(x %in% phy_g_msg_nodata))
   phy_g_msg_data_fixable <- check[can_fix]
 
@@ -159,7 +163,7 @@ phyndr_taxonomy <- function(phy, data_species, taxonomy) {
   check <- setdiff(phy_g_msg_nodata,
                    unlist(problems[can_fix]))
   phy_g_msg_nodata_is_mono[check] <-
-    vlapply(check, is_monophyletic_group, phy_g, phy)
+    vlapply(group_tips[check], function(x) is_monophyletic(index, x))
   phy_g_msg_nodata_mono <- phy_g_msg_nodata[phy_g_msg_nodata_is_mono]
 
   g_collapse <- c(phy_g_msg_data_mono,
