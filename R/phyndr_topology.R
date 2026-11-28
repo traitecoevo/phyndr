@@ -1,7 +1,9 @@
 ##' phyndr for topo trees
 ##' @title phyndr for topo trees
 ##' @param phy An ape phylogeny.  The tree must be ultrametric and
-##' this is enforced on entry.
+##' this is enforced on entry.  To allow for rounding, tip heights may
+##' differ by up to one millionth of the height of the tree; branch
+##' lengths are not adjusted.
 ##' @param data_species A vector of species names for which we have
 ##' trait data.  Species names in both the tree and in this vector
 ##' must be separated with underscores, not with spaces.
@@ -23,9 +25,7 @@
 ##' @importFrom stats reorder setNames
 ##' @export
 phyndr_topology <- function(phy, data_species, topology) {
-  if (!is.ultrametric(phy)) {
-    stop("phy must be ultrametric")
-  }
+  check_ultrametric(phy)
   ## First, discard all species that are in the time tree but not in
   ## the topo tree and don't have data as these cannot be used.  I
   ## feel we could discard more than this (think of the case of a

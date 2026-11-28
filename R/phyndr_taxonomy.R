@@ -29,7 +29,9 @@
 ##' and then make a list of suitable species in the tree and data set;
 ##' for now stored as \code{clades}.
 ##' @title Phyndr taxonomic
-##' @param phy An ape phylogeny
+##' @param phy An ape phylogeny.  The tree must be ultrametric.  To allow
+##' for rounding, tip heights may differ by up to one millionth of the
+##' height of the tree; branch lengths are not adjusted.
 ##' @param data_species A vector of species names for which we have
 ##' trait data.  Species names in both the tree and in this vector
 ##' must be separated with underscores, not with spaces.
@@ -56,9 +58,14 @@
 ##' @importFrom stats setNames
 ##' @export
 phyndr_taxonomy <- function(phy, data_species, taxonomy) {
-  if (!is.ultrametric(phy)) {
-    stop("phy must be ultrametric")
-  }
+  check_ultrametric(phy)
+  phyndr_taxonomy_recurse(phy, data_species, taxonomy)
+}
+
+## Works through one level of the taxonomy and then calls itself for the
+## next.  The tree is not checked again because pruning can make it
+## shorter, which makes any rounding error relatively larger.
+phyndr_taxonomy_recurse <- function(phy, data_species, taxonomy) {
   if (any(is.na(taxonomy))) {
     stop("Missing values in taxonomy")
   }
@@ -210,7 +217,7 @@ phyndr_taxonomy <- function(phy, data_species, taxonomy) {
     phyndr_taxonomy_cleanup(phy2, data_species2)
   } else {
     ## Let's recurse!
-    phyndr_taxonomy(phy2, data_species2, taxonomy2)
+    phyndr_taxonomy_recurse(phy2, data_species2, taxonomy2)
   }
 }
 
